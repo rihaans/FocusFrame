@@ -1,0 +1,22 @@
+name: Untrack local files
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/untrack-files.yml'
+permissions:
+  contents: write
+jobs:
+  untrack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Untrack database and bytecode files
+        run: |
+          git ls-files -z '*.pyc' | xargs -0 -r git rm --cached -q
+          git rm --cached --ignore-unmatch -q focusframe.db
+          if git diff --cached --quiet; then echo "Nothing to remove"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove local database and bytecode files from tracking"
+          git push
